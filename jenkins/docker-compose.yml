@@ -1,3 +1,6 @@
+# Jenkins local com acesso ao Docker do host
+name: jenkins
+
 services:
   jenkins:
     build: .
@@ -7,7 +10,11 @@ services:
     environment:
       - JENKINS_ADMIN_PASSWORD=${JENKINS_ADMIN_PASSWORD}
       - TZ=America/Manaus
+    group_add:
+      - "${DOCKER_GID:-116}"                         # grupo dono do docker.sock no host (getent group docker)
     volumes:
       - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock   # Jenkins conversa com o Docker do host
+
 volumes:
   jenkins_home:

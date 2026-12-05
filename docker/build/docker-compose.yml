@@ -1,0 +1,23 @@
+# Etapa de BUILD do pipeline: compila os fontes em um container Maven isolado.
+# Executado pelo Jenkins com:
+#   docker compose -f docker/build/docker-compose.yml up --abort-on-container-exit --exit-code-from build
+name: conversor-build
+
+services:
+  build:
+    image: maven:3.9-eclipse-temurin-17
+    container_name: conversor-build
+    user: "1000:1000"                     # mesmo usuario do Jenkins: os arquivos gerados continuam do Jenkins
+    working_dir: ${WORKSPACE}             # pasta do job no Jenkins (variavel exportada pelo proprio Jenkins)
+    environment:
+      MAVEN_CONFIG: /var/jenkins_home/.m2 # cache do Maven guardado no volume do Jenkins
+    command: >
+      mvn -B -Dmaven.repo.local=/var/jenkins_home/.m2/repository
+      clean compile
+    volumes:
+      - jenkins_home:/var/jenkins_home    # o workspace do job esta dentro deste volume
+
+volumes:
+  jenkins_home:
+    external: true
+    name: jenkins_jenkins_home            # volume criado pelo docker compose do Jenkins

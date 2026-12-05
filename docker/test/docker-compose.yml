@@ -1,0 +1,26 @@
+# Etapa de TESTES do pipeline: roda os casos de teste JUnit em OUTRO container,
+# separado do container de build. Ele so reaproveita as classes que o build deixou no workspace.
+# Executado pelo Jenkins com:
+#   docker compose -f docker/test/docker-compose.yml up --abort-on-container-exit --exit-code-from test
+name: conversor-test
+
+services:
+  test:
+    image: maven:3.9-eclipse-temurin-17
+    container_name: conversor-test
+    user: "1000:1000"
+    working_dir: ${WORKSPACE}
+    environment:
+      MAVEN_CONFIG: /var/jenkins_home/.m2
+    # Falha de teste nao derruba o container; o plugin JUnit do Jenkins marca o build como INSTAVEL
+    command: >
+      mvn -B -Dmaven.repo.local=/var/jenkins_home/.m2/repository
+      -Dmaven.test.failure.ignore=true
+      test
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+volumes:
+  jenkins_home:
+    external: true
+    name: jenkins_jenkins_home

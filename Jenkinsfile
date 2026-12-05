@@ -1,7 +1,9 @@
-// Pipeline do conversor-temperatura
-// Parametros (definidos no job do Jenkins):
-//   BRANCH     -> branch do GitHub a ser construida
-//   COBERTURA  -> se true, mede a cobertura de codigo com JaCoCo
+// Pipeline do conversor-temperatura usando containers Docker
+// Cada etapa roda em um container proprio, definido por um docker-compose.yml:
+//   Build  -> docker/build/docker-compose.yml  (container conversor-build)
+//   Testes -> docker/test/docker-compose.yml   (container conversor-test)
+// Parametro (definido no job do Jenkins):
+//   BRANCH -> branch do GitHub a ser construida
 pipeline {
     agent any
 
@@ -9,37 +11,46 @@ pipeline {
         timestamps()
     }
 
+    environment {
+        COMPOSE_BUILD = 'docker/build/docker-compose.yml'
+        COMPOSE_TEST  = 'docker/test/docker-compose.yml'
+    }
+
     stages {
-        stage('Build (compilacao)') {
+        stage('Docker disponivel') {
             steps {
-                sh 'mvn -B clean compile'
+                // O Jenkins usa o Docker do host pelo socket montado em /var/run/docker.sock
+                sh 'docker version --format "Docker Engine {{.Server.Version}}"'
+                sh 'docker compose version'
             }
         }
 
-        stage('Testes') {
+        stage('Build (container)') {
             steps {
-                // Falha de teste nao derruba o Maven; o plugin JUnit marca o build como INSTAVEL
-                sh "mvn -B test -Dmaven.test.failure.ignore=true ${params.COBERTURA ? '-Pcobertura' : ''}"
+                sh 'docker compose -f $COMPOSE_BUILD up --abort-on-container-exit --exit-code-from build'
             }
             post {
                 always {
-                    junit 'target/surefire-reports/*.xml'
+                    sh 'docker compose -f $COMPOSE_BUILD down'
                 }
             }
         }
 
-        stage('Cobertura de codigo') {
-            when { expression { return params.COBERTURA } }
+        stage('Testes (container)') {
             steps {
-                jacoco execPattern: 'target/jacoco.exec',
-                       classPattern: 'target/classes',
-                       sourcePattern: 'src/main/java'
+                sh 'docker compose -f $COMPOSE_TEST up --abort-on-container-exit --exit-code-from test'
+            }
+            post {
+                always {
+                    sh 'docker compose -f $COMPOSE_TEST down'
+                    junit 'target/surefire-reports/*.xml'
+                }
             }
         }
     }
 
     post {
-        success  { echo 'Build e testes OK' }
+        success  { echo 'Build e testes OK (cada um no seu container)' }
         unstable { echo 'Build OK, mas ha testes falhando (INSTAVEL)' }
         failure  { echo 'Build FALHOU' }
     }
