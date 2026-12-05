@@ -9,6 +9,7 @@ pipeline {
 
     options {
         timestamps()
+        ansiColor('xterm')   // interpreta os codigos de terminal que o docker compose imprime
     }
 
     environment {
@@ -27,22 +28,22 @@ pipeline {
 
         stage('Build (container)') {
             steps {
-                sh 'docker compose -f $COMPOSE_BUILD up --abort-on-container-exit --exit-code-from build'
+                sh 'docker compose --ansi never -f $COMPOSE_BUILD up --abort-on-container-exit --exit-code-from build'
             }
             post {
                 always {
-                    sh 'docker compose -f $COMPOSE_BUILD down'
+                    sh 'docker compose --ansi never -f $COMPOSE_BUILD down'
                 }
             }
         }
 
         stage('Testes (container)') {
             steps {
-                sh 'docker compose -f $COMPOSE_TEST up --abort-on-container-exit --exit-code-from test'
+                sh 'docker compose --ansi never -f $COMPOSE_TEST up --abort-on-container-exit --exit-code-from test'
             }
             post {
                 always {
-                    sh 'docker compose -f $COMPOSE_TEST down'
+                    sh 'docker compose --ansi never -f $COMPOSE_TEST down'
                     junit 'target/surefire-reports/*.xml'
                 }
             }

@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 USER jenkins
 RUN jenkins-plugin-cli --plugins \
     git github workflow-aggregator pipeline-stage-view \
-    junit timestamper configuration-as-code
+    junit timestamper ansicolor configuration-as-code
 # Pula o assistente inicial; o usuario admin e criado pelo casc.yaml
 ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false"
 ENV CASC_JENKINS_CONFIG=/usr/share/jenkins/ref/casc.yaml
